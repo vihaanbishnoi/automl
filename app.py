@@ -1,10 +1,15 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
+import matplotlib.pyplot as plt
 
 
 from sklearn.preprocessing import MinMaxScaler
+from sklearn.linear_model import LinearRegression
 from tensorflow.keras.callbacks import EarlyStopping
+from xgboost import XGBRegressor
+from sklearn.linear_model import Ridge, Lasso
+
 
 
 from data_utils import load_and_clean_timeseries
@@ -154,6 +159,73 @@ if uploaded_file is not None:
 
        results = []
 
+       # ============================================================
+        # Linear Regression (Baseline)
+        # ============================================================
+       X_train_lr = X_train.reshape(X_train.shape[0], -1)
+       X_test_lr = X_test.reshape(X_test.shape[0], -1)
+
+       lr_model = LinearRegression()
+       lr_model.fit(X_train_lr, y_train)
+
+       y_pred_lr = lr_model.predict(X_test_lr)
+
+       results.append(
+        ("Linear Regression", *evaluate_regression(y_test, y_pred_lr))
+    )
+       
+        # ============================================================
+    # Ridge Regression
+    # ============================================================
+       X_train_ridge = X_train.reshape(X_train.shape[0], -1)
+       X_test_ridge = X_test.reshape(X_test.shape[0], -1)
+
+       ridge_model = Ridge(alpha=1.0)
+       ridge_model.fit(X_train_ridge, y_train)
+
+       y_pred_ridge = ridge_model.predict(X_test_ridge)
+
+       results.append(
+        ("Ridge Regression", *evaluate_regression(y_test, y_pred_ridge))
+    )
+
+
+    # ============================================================
+    # Lasso Regression
+    # ============================================================
+       lasso_model = Lasso(alpha=0.001, max_iter=5000)
+       lasso_model.fit(X_train_ridge, y_train)
+
+       y_pred_lasso = lasso_model.predict(X_test_ridge)
+
+       results.append(
+        ("Lasso Regression", *evaluate_regression(y_test, y_pred_lasso))
+    )
+
+            # ============================================================
+        # XGBoost Regressor
+        # ============================================================
+       X_train_xgb = X_train.reshape(X_train.shape[0], -1)
+       X_test_xgb = X_test.reshape(X_test.shape[0], -1)
+
+       xgb_model = XGBRegressor(
+            n_estimators=200,
+            learning_rate=0.05,
+            max_depth=6,
+            subsample=0.8,
+            colsample_bytree=0.8,
+            objective="reg:squarederror",
+            n_jobs=2,
+            random_state=42
+        )
+
+       xgb_model.fit(X_train_xgb, y_train)
+
+       y_pred_xgb = xgb_model.predict(X_test_xgb)
+
+       results.append(
+            ("XGBoost", *evaluate_regression(y_test, y_pred_xgb))
+        )
 
        # ============================================================
        # Random Forest (Baseline ML)
@@ -327,6 +399,8 @@ if uploaded_file is not None:
        else:
            st.info("ARIMA skipped: requires single-entity univariate series.")
 
+        
+
 
        # ============================================================
        # Results
@@ -335,9 +409,39 @@ if uploaded_file is not None:
            results, columns=["Model", "RMSE", "MAE"]
        ).sort_values("RMSE")
 
+       # -------------------------------
+# RMSE & MAE Table
+# -------------------------------
+       st.subheader("📋 Model Error Comparison (RMSE & MAE)")
+       st.dataframe(
+    results_df.style.format({"RMSE": "{:.4f}", "MAE": "{:.4f}"}),
+    use_container_width=True
+)
 
-       st.subheader("📊 Model Comparison")
-       st.dataframe(results_df)
+# RMSE & MAE Graph
+       st.subheader("MAE VS RMSE Model Comparison")
+
+       models = results_df["Model"]
+       rmse = results_df["RMSE"]
+       mae = results_df["MAE"]
+
+       x = np.arange(len(models))   # label locations
+       width = 0.35                 # bar width
+
+       fig, ax = plt.subplots(figsize=(9, 4))
+
+       ax.bar(x - width/2, rmse, width, label="RMSE")
+       ax.bar(x + width/2, mae, width, label="MAE")
+
+       ax.set_ylabel("Error Value")
+       ax.set_title("Model Error Comparison")
+       ax.set_xticks(x)
+       ax.set_xticklabels(models, rotation=30)
+       ax.legend()
+
+       st.pyplot(fig)
+
+       
 
 
        st.subheader("✅ Recommended Model")

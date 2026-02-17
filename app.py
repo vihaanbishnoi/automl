@@ -5,10 +5,16 @@ import matplotlib.pyplot as plt
 
 
 from sklearn.preprocessing import MinMaxScaler
-from sklearn.linear_model import LinearRegression
+
 from tensorflow.keras.callbacks import EarlyStopping
-from xgboost import XGBRegressor
-from sklearn.linear_model import Ridge, Lasso
+from models.xgboost import train_xgboost
+
+
+from models.linear_ridge_lasso import (
+    train_linear_regression,
+    train_ridge_regression,
+    train_lasso_regression
+)
 
 
 
@@ -159,73 +165,51 @@ if uploaded_file is not None:
 
        results = []
 
-       # ============================================================
-        # Linear Regression (Baseline)
-        # ============================================================
-       X_train_lr = X_train.reshape(X_train.shape[0], -1)
-       X_test_lr = X_test.reshape(X_test.shape[0], -1)
+      # ============================================================
+# Linear Regression
+# ============================================================
+       X_train_flat = X_train.reshape(X_train.shape[0], -1)
+       X_test_flat = X_test.reshape(X_test.shape[0], -1)
 
-       lr_model = LinearRegression()
-       lr_model.fit(X_train_lr, y_train)
-
-       y_pred_lr = lr_model.predict(X_test_lr)
+       lr_model = train_linear_regression(X_train_flat, y_train)
+       y_pred_lr = lr_model.predict(X_test_flat)
 
        results.append(
-        ("Linear Regression", *evaluate_regression(y_test, y_pred_lr))
-    )
-       
-        # ============================================================
-    # Ridge Regression
-    # ============================================================
-       X_train_ridge = X_train.reshape(X_train.shape[0], -1)
-       X_test_ridge = X_test.reshape(X_test.shape[0], -1)
+    ("Linear Regression", *evaluate_regression(y_test, y_pred_lr))
+)
 
-       ridge_model = Ridge(alpha=1.0)
-       ridge_model.fit(X_train_ridge, y_train)
 
-       y_pred_ridge = ridge_model.predict(X_test_ridge)
+# ============================================================
+# Ridge Regression
+# ============================================================
+       ridge_model = train_ridge_regression(X_train_flat, y_train)
+       y_pred_ridge = ridge_model.predict(X_test_flat)
 
        results.append(
-        ("Ridge Regression", *evaluate_regression(y_test, y_pred_ridge))
-    )
+    ("Ridge Regression", *evaluate_regression(y_test, y_pred_ridge))
+)
 
 
-    # ============================================================
-    # Lasso Regression
-    # ============================================================
-       lasso_model = Lasso(alpha=0.001, max_iter=5000)
-       lasso_model.fit(X_train_ridge, y_train)
-
-       y_pred_lasso = lasso_model.predict(X_test_ridge)
+# ============================================================
+# Lasso Regression
+# ============================================================
+       lasso_model = train_lasso_regression(X_train_flat, y_train)
+       y_pred_lasso = lasso_model.predict(X_test_flat)
 
        results.append(
-        ("Lasso Regression", *evaluate_regression(y_test, y_pred_lasso))
-    )
+    ("Lasso Regression", *evaluate_regression(y_test, y_pred_lasso))
+)
 
-            # ============================================================
-        # XGBoost Regressor
-        # ============================================================
-       X_train_xgb = X_train.reshape(X_train.shape[0], -1)
-       X_test_xgb = X_test.reshape(X_test.shape[0], -1)
-
-       xgb_model = XGBRegressor(
-            n_estimators=200,
-            learning_rate=0.05,
-            max_depth=6,
-            subsample=0.8,
-            colsample_bytree=0.8,
-            objective="reg:squarederror",
-            n_jobs=2,
-            random_state=42
-        )
-
-       xgb_model.fit(X_train_xgb, y_train)
-
-       y_pred_xgb = xgb_model.predict(X_test_xgb)
+# ============================================================
+# XGBoost
+# ============================================================
+       xgb_model = train_xgboost(X_train_flat, y_train)
+       y_pred_xgb = xgb_model.predict(X_test_flat)
 
        results.append(
-            ("XGBoost", *evaluate_regression(y_test, y_pred_xgb))
-        )
+    ("XGBoost", *evaluate_regression(y_test, y_pred_xgb))
+)
+
 
        # ============================================================
        # Random Forest (Baseline ML)
